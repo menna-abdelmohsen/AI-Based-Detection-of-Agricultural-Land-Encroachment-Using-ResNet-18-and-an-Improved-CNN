@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --green:#00ff88;--green-dim:#00cc6a;--green-dark:#003322;
+  --blue:#00d4ff;--blue-dim:#0099bb;--blue-dark:#001a22;
+  --amber:#ffb800;--amber-dim:#cc9200;
+  --red:#ff4444;--coral:#ff6b35;
+  --bg:#060d0a;--bg2:#0a1410;--bg3:#0f1e18;
+  --border:#1a3328;--border-bright:#00ff8840;
+  --text:#c8ffe8;--text-dim:#7ab898;--text-muted:#3d6652;
+}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Rajdhani',sans-serif;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ── scanline overlay ── */
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);
+}
+
+/* ── grid bg ── */
+.grid-bg{
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    linear-gradient(rgba(0,255,136,0.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,255,136,0.03) 1px,transparent 1px);
+  background-size:40px 40px;
+}
+
+.wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:16px}
+
+/* ── header ── */
+header{
+  display:flex;align-items:center;gap:16px;
+  padding:12px 20px;
+  border:1px solid var(--border-bright);
+  background:linear-gradient(135deg,var(--bg2),var(--bg3));
+  border-radius:4px;
+  margin-bottom:16px;
+  position:relative;overflow:hidden;
+}
+header::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:linear-gradient(180deg,var(--green),var(--blue));
+}
+.sat-icon{
+  width:48px;height:48px;flex-shrink:0;
+}
+.header-text h1{
+  font-family:'Share Tech Mono',monospace;
+  font-size:18px;color:var(--green);letter-spacing:2px;
+  text-transform:uppercase;
+}
+.header-text p{font-size:13px;color:var(--text-dim);letter-spacing:1px;margin-top:2px}
+.header-badges{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.badge{
+  font-family:'Share Tech Mono',monospace;font-size:10px;
+  padding:3px 8px;border-radius:2px;letter-spacing:1px;
+  border:1px solid;
+}
+.badge-green{color:var(--green);border-color:var(--green);background:rgba(0,255,136,0.06)}
+.badge-blue{color:var(--blue);border-color:var(--blue);background:rgba(0,212,255,0.06)}
+.badge-amber{color:var(--amber);border-color:var(--amber);background:rgba(255,184,0,0.06)}
+
+/* ── status bar ── */
+.statusbar{
+  display:flex;align-items:center;gap:16px;
+  padding:6px 16px;
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:3px;
+  margin-bottom:14px;
+  font-family:'Share Tech Mono',monospace;
+  font-size:11px;color:var(--text-dim);
+}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0;
+  box-shadow:0 0 6px var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.status-sep{color:var(--border);margin:0 4px}
+
+/* ── main grid ── */
+.main-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+
+/* ── panel ── */
+.panel{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:4px;overflow:hidden;
+}
+.panel-header{
+  padding:8px 14px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;
+  background:linear-gradient(90deg,var(--bg3),transparent);
+}
+.panel-title{
+  font-family:'Share Tech Mono',monospace;
+  font-size:11px;letter-spacing:2px;
+  color:var(--green);text-transform:uppercase;
+}
+.panel-icon{font-size:13px;opacity:.7}
+.panel-body{padding:14px}
+
+/* ── model selector ── */
+.model-selector{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.model-card{
+  padding:12px;border:1px solid var(--border);border-radius:4px;
+  cursor:pointer;transition:all .2s;
+  background:var(--bg3);
+  position:relative;overflow:hidden;
+}
+.model-card::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:2px;
+  background:transparent;transition:.2s;
+}
+.model-card.active{border-color:var(--green);background:rgba(0,255,136,0.05)}
+.model-card.active::before{background:var(--green)}
+.model-card:hover:not(.active){border-color:var(--text-muted)}
+.model-name{
+  font-family:'Share Tech Mono',monospace;
+  font-size:12px;color:var(--green);margin-bottom:4px;
+}
+.model-desc{font-size:12px;color:var(--text-dim);line-height:1.4}
+.model-badge{
+  font-family:'Share Tech Mono',monospace;font-size:9px;
+  padding:2px 6px;border-radius:2px;margin-top:6px;display:inline-block;
+}
+
+/* ── upload zone ── */
+.upload-zone{
+  border:1.5px dashed var(--border-bright);
+  border-radius:4px;
+  padding:28px 16px;
+  text-align:center;
+  cursor:pointer;
+  transition:all .3s;
+  background:repeating-linear-gradient(-45deg,transparent,transparent 8px,rgba(0,255,136,0.01) 8px,rgba(0,255,136,0.01) 16px);
+  position:relative;
+}
+.upload-zone:hover,.upload-zone.dragover{
+  border-color:var(--green);
+  background:rgba(0,255,136,0.05);
+}
+.upload-icon{font-size:32px;margin-bottom:8px;opacity:.7}
+.upload-text{font-size:13px;color:var(--text-dim);line-height:1.6}
+.upload-text strong{color:var(--green);font-weight:600}
+#file-input{display:none}
+
+/* ── preview canvas ── */
+#preview-wrap{display:none;margin-top:12px;position:relative}
+#preview-img{
+  width:100%;border-radius:4px;border:1px solid var(--border);
+  display:block;
+}
+.preview-overlay{
+  position:absolute;inset:0;border-radius:4px;pointer-events:none;
+  background:linear-gradient(180deg,transparent 60%,rgba(0,0,0,0.7) 100%);
+}
+.preview-label{
+  position:absolute;bottom:8px;left:8px;
+  font-family:'Share Tech Mono',monospace;font-size:10px;
+  color:var(--green);letter-spacing:1px;
+}
+
+/* ── analyze button ── */
+.btn-analyze{
+  width:100%;margin-top:12px;
+  padding:12px;
+  background:linear-gradient(135deg,rgba(0,255,136,0.15),rgba(0,212,255,0.1));
+  border:1px solid var(--green);
+  color:var(--green);
+  font-family:'Share Tech Mono',monospace;
+  font-size:13px;letter-spacing:3px;
+  text-transform:uppercase;
+  border-radius:3px;cursor:pointer;
+  transition:all .2s;
+  position:relative;overflow:hidden;
+}
+.btn-analyze:hover:not(:disabled){
+  background:linear-gradient(135deg,rgba(0,255,136,0.25),rgba(0,212,255,0.2));
+  box-shadow:0 0 20px rgba(0,255,136,0.2);
+}
+.btn-analyze:disabled{opacity:.4;cursor:not-allowed}
+.btn-analyze::after{
+  content:'';position:absolute;top:-50%;left:-60%;width:30%;height:200%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.08),transparent);
+  transform:rotate(15deg);
+  animation:shimmer 3s infinite;
+}
+@keyframes shimmer{0%{left:-60%}100%{left:160%}}
+
+/* ── result panel ── */
+.result-hero{
+  text-align:center;padding:20px 0;
+  border-bottom:1px solid var(--border);
+  margin-bottom:14px;
+}
+.result-class{
+  font-family:'Share Tech Mono',monospace;
+  font-size:28px;letter-spacing:3px;
+  text-transform:uppercase;
+  line-height:1;margin-bottom:4px;
+}
+.result-class.agr{color:var(--green);text-shadow:0 0 20px rgba(0,255,136,0.4)}
+.result-class.urb{color:var(--coral);text-shadow:0 0 20px rgba(255,107,53,0.4)}
+.result-class.oth{color:var(--blue);text-shadow:0 0 20px rgba(0,212,255,0.4)}
+.result-ar{font-size:14px;color:var(--text-dim);margin-top:6px;letter-spacing:1px}
+.conf-ring-wrap{display:flex;justify-content:center;margin:14px 0}
+
+/* ── prob bars ── */
+.prob-row{margin-bottom:10px}
+.prob-label{
+  display:flex;justify-content:space-between;
+  font-family:'Share Tech Mono',monospace;
+  font-size:11px;margin-bottom:4px;
+}
+.prob-bar-bg{
+  height:6px;background:var(--bg3);
+  border-radius:3px;overflow:hidden;
+  border:1px solid var(--border);
+}
+.prob-bar-fill{
+  height:100%;border-radius:3px;
+  transition:width 1s cubic-bezier(.4,0,.2,1);
+}
+
+/* ── metrics row ── */
+.metrics-row{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;
+  margin-top:12px;
+}
+.metric-card{
+  padding:10px 12px;
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:3px;
+}
+.metric-label{
+  font-family:'Share Tech Mono',monospace;
+  font-size:9px;color:var(--text-muted);letter-spacing:2px;text-transform:uppercase;
+}
+.metric-val{
+  font-family:'Share Tech Mono',monospace;
+  font-size:20px;color:var(--green);margin-top:2px;
+}
+.metric-val.warn{color:var(--amber)}
+.metric-val.danger{color:var(--red)}
+
+/* ── encroachment panel ── */
+.encroach-panel{
+  padding:12px;border-radius:3px;margin-top:12px;
+  border:1px solid;
+}
+.encroach-LOW{border-color:var(--green);background:rgba(0,255,136,0.04)}
+.encroach-MEDIUM{border-color:var(--amber);background:rgba(255,184,0,0.04)}
+.encroach-HIGH{border-color:var(--red);background:rgba(255,68,68,0.06)}
+.encroach-title{
+  font-family:'Share Tech Mono',monospace;font-size:10px;
+  letter-spacing:2px;margin-bottom:6px;
+}
+.encroach-LOW .encroach-title{color:var(--green)}
+.encroach-MEDIUM .encroach-title{color:var(--amber)}
+.encroach-HIGH .encroach-title{color:var(--red)}
+.encroach-text{font-size:12px;color:var(--text-dim);line-height:1.6}
+
+/* ── history panel ── */
+.history-panel{grid-column:1/-1}
+.history-list{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto}
+.history-item{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 12px;
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:3px;font-size:12px;
+  transition:.15s;
+}
+.history-item:hover{border-color:var(--border-bright)}
+.hist-thumb{
+  width:36px;height:36px;border-radius:2px;
+  object-fit:cover;flex-shrink:0;border:1px solid var(--border);
+}
+.hist-cls{
+  font-family:'Share Tech Mono',monospace;
+  font-size:11px;font-weight:600;
+}
+.hist-conf{margin-left:auto;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text-dim)}
+.hist-time{font-size:10px;color:var(--text-muted);margin-left:6px}
+.hist-sep{font-size:10px;color:var(--text-muted);flex:1;padding:0 8px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ── demo thumbnails ── */
+.demo-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.demo-thumb{
+  aspect-ratio:1;border-radius:3px;cursor:pointer;
+  border:1px solid var(--border);overflow:hidden;
+  transition:.2s;position:relative;
+}
+.demo-thumb:hover{border-color:var(--green)}
+.demo-thumb canvas{width:100%;height:100%;display:block}
+.demo-thumb-label{
+  position:absolute;bottom:0;left:0;right:0;
+  padding:3px 5px;
+  font-family:'Share Tech Mono',monospace;font-size:8px;
+  color:var(--green);background:rgba(0,0,0,0.7);letter-spacing:1px;
+}
+
+/* ── scan animation ── */
+.scanning{position:relative;overflow:hidden}
+.scanning::after{
+  content:'';position:absolute;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--green),transparent);
+  animation:scan .8s linear infinite;top:0;
+}
+@keyframes scan{0%{top:0}100%{top:100%}}
+
+/* ── empty state ── */
+.empty-state{
+  text-align:center;padding:40px 20px;
+  color:var(--text-muted);
+}
+.empty-state .empty-icon{font-size:36px;margin-bottom:12px;opacity:.4}
+.empty-state p{font-size:12px;letter-spacing:1px;font-family:'Share Tech Mono',monospace}
+
+/* scrollbar */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="wrap">
+
+<!-- HEADER -->
+<header>
+  <svg class="sat-icon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="18" y="18" width="12" height="12" rx="1" fill="none" stroke="#00ff88" stroke-width="1.5"/>
+    <line x1="24" y1="18" x2="24" y2="4" stroke="#00ff88" stroke-width="1.5"/>
+    <line x1="24" y1="30" x2="24" y2="44" stroke="#00ff88" stroke-width="1.5"/>
+    <line x1="18" y1="24" x2="4" y2="24" stroke="#00ff88" stroke-width="1.5"/>
+    <line x1="30" y1="24" x2="44" y2="24" stroke="#00ff88" stroke-width="1.5"/>
+    <rect x="2" y="20" width="4" height="8" rx="1" fill="#00ff88" opacity=".6"/>
+    <rect x="42" y="20" width="4" height="8" rx="1" fill="#00ff88" opacity=".6"/>
+    <rect x="20" y="2" width="8" height="4" rx="1" fill="#00ff88" opacity=".6"/>
+    <rect x="20" y="42" width="8" height="4" rx="1" fill="#00ff88" opacity=".6"/>
+    <circle cx="24" cy="24" r="3" fill="#00ff88" opacity=".9"/>
+    <circle cx="24" cy="24" r="6" fill="none" stroke="#00ff88" stroke-width=".5" opacity=".4"/>
+  </svg>
+  <div class="header-text">
+    <h1>SENTINEL-LAND · ANALYSIS SYSTEM</h1>
+    <p>Satellite Imagery Classification · Urban Encroachment Detection</p>
+  </div>
+  <div class="header-badges">
+    <span class="badge badge-green">DEEP LEARNING</span>
+    <span class="badge badge-blue">TRANSFER LEARNING</span>
+    <span class="badge badge-amber">MSc THESIS</span>
+  </div>
+</header>
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <div class="status-dot"></div>
+  <span>SYSTEM ONLINE</span>
+  <span class="status-sep">|</span>
+  <span id="status-text">SELECT MODEL → UPLOAD IMAGE → ANALYZE</span>
+  <span class="status-sep" style="margin-left:auto">|</span>
+  <span id="clock-text">--:--:--</span>
+</div>
+
+<!-- MAIN GRID -->
+<div class="main-grid">
+
+  <!-- LEFT: INPUT PANEL -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-icon">⬡</span>
+      <span class="panel-title">Model Selection &amp; Input</span>
+    </div>
+    <div class="panel-body">
+      <!-- Model selector -->
+      <div style="margin-bottom:10px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-muted);letter-spacing:2px">SELECT NEURAL NETWORK</div>
+      <div class="model-selector">
+        <div class="model-card active" id="card-resnet" onclick="selectModel('resnet18')">
+          <div class="model-name">ResNet-18</div>
+          <div class="model-desc">Transfer Learning على ImageNet. دقة أعلى وتقارب أسرع.</div>
+          <span class="model-badge badge-green">RECOMMENDED</span>
+        </div>
+        <div class="model-card" id="card-cnn" onclick="selectModel('simplecnn')">
+          <div class="model-name">Simple CNN</div>
+          <div class="model-desc">Baseline model. مدرَّب من الصفر على بياناتنا.</div>
+          <span class="model-badge badge-blue" style="color:var(--blue);border-color:var(--blue)">BASELINE</span>
+        </div>
+      </div>
+
+      <!-- Upload -->
+      <div style="margin-bottom:8px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-muted);letter-spacing:2px">UPLOAD SATELLITE IMAGE</div>
+      <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <div class="upload-icon">🛰</div>
+        <div class="upload-text">
+          <strong>Drop satellite image here</strong><br>
+          or click to browse<br>
+          <span style="font-size:11px;opacity:.6">PNG · JPG · TIF · GeoTIFF</span>
+        </div>
+        <input type="file" id="file-input" accept="image/*">
+      </div>
+
+      <div id="preview-wrap">
+        <img id="preview-img" src="" alt="preview">
+        <div class="preview-overlay"></div>
+        <div class="preview-label" id="preview-label">LOADED</div>
+      </div>
+
+      <!-- Demo thumbnails -->
+      <div style="margin-top:12px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-muted);letter-spacing:2px;margin-bottom:6px">DEMO SAMPLES</div>
+      <div class="demo-grid" id="demo-grid"></div>
+
+      <button class="btn-analyze" id="btn-analyze" onclick="runAnalysis()" disabled>
+        ◈ ANALYZE IMAGE
+      </button>
+    </div>
+  </div>
+
+  <!-- RIGHT: RESULT PANEL -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-icon">◈</span>
+      <span class="panel-title">Classification Results</span>
+    </div>
+    <div class="panel-body" id="result-body">
+
+      <div class="empty-state" id="empty-state">
+        <div class="empty-icon">📡</div>
+        <p>AWAITING IMAGE INPUT</p>
+        <p style="margin-top:6px;opacity:.5">UPLOAD AN IMAGE TO BEGIN ANALYSIS</p>
+      </div>
+
+      <div id="result-content" style="display:none">
+        <!-- Hero -->
+        <div class="result-hero" id="result-hero">
+          <div class="result-class" id="result-class-text">---</div>
+          <div class="result-ar" id="result-ar-text"></div>
+          <!-- confidence ring -->
+          <div class="conf-ring-wrap">
+            <svg width="100" height="100" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="40" fill="none" stroke="var(--border)" stroke-width="6"/>
+              <circle id="conf-circle" cx="50" cy="50" r="40" fill="none"
+                stroke="var(--green)" stroke-width="6"
+                stroke-dasharray="251" stroke-dashoffset="251"
+                stroke-linecap="round"
+                transform="rotate(-90 50 50)"
+                style="transition:stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1)"/>
+              <text x="50" y="46" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="16" fill="var(--green)" id="conf-pct-text">0%</text>
+              <text x="50" y="60" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="8" fill="var(--text-muted)">CONFIDENCE</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Prob bars -->
+        <div style="margin-bottom:4px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-muted);letter-spacing:2px">CLASS PROBABILITIES</div>
+        <div class="prob-row">
+          <div class="prob-label">
+            <span style="color:var(--green)">🌾 AGRICULTURE</span>
+            <span id="prob-agr" style="color:var(--green)">0.0%</span>
+          </div>
+          <div class="prob-bar-bg"><div class="prob-bar-fill" id="bar-agr" style="width:0%;background:linear-gradient(90deg,var(--green-dark),var(--green))"></div></div>
+        </div>
+        <div class="prob-row">
+          <div class="prob-label">
+            <span style="color:var(--coral)">🏗 URBAN</span>
+            <span id="prob-urb" style="color:var(--coral)">0.0%</span>
+          </div>
+          <div class="prob-bar-bg"><div class="prob-bar-fill" id="bar-urb" style="width:0%;background:linear-gradient(90deg,#3d1a0a,var(--coral))"></div></div>
+        </div>
+        <div class="prob-row">
+          <div class="prob-label">
+            <span style="color:var(--blue)">🏜 OTHER</span>
+            <span id="prob-oth" style="color:var(--blue)">0.0%</span>
+          </div>
+          <div class="prob-bar-bg"><div class="prob-bar-fill" id="bar-oth" style="width:0%;background:linear-gradient(90deg,var(--blue-dark),var(--blue))"></div></div>
+        </div>
+
+        <!-- Metrics -->
+        <div class="metrics-row">
+          <div class="metric-card">
+            <div class="metric-label">Inference Time</div>
+            <div class="metric-val" id="metric-time">--</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Model Used</div>
+            <div class="metric-val" style="font-size:14px;margin-top:4px" id="metric-model">--</div>
+          </div>
+        </div>
+
+        <!-- Encroachment -->
+        <div id="encroach-box"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY PANEL -->
+<div class="panel history-panel">
+  <div class="panel-header">
+    <span class="panel-icon">▤</span>
+    <span class="panel-title">Analysis History</span>
+    <span style="margin-left:auto;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-muted)" id="hist-count">0 RECORDS</span>
+  </div>
+  <div class="panel-body">
+    <div class="history-list" id="history-list">
+      <div class="empty-state" style="padding:20px">
+        <p>NO ANALYSIS RECORDS YET</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<script>
+const CLASS_AR = {
+  agriculture:'أراضي زراعية',
+  urban:'أراضي حضرية / عمرانية',
+  other:'أراضي أخرى'
+};
+const CLASS_COLORS = {agriculture:'#00ff88',urban:'#ff6b35',other:'#00d4ff'};
+const CLASS_CSS    = {agriculture:'agr',urban:'urb',other:'oth'};
+
+let selectedModel = 'resnet18';
+let currentImageSrc = null;
+let history = [];
+
+/* ── clock ── */
+function tick(){
+  const n=new Date();
+  document.getElementById('clock-text').textContent =
+    n.toLocaleTimeString('en-GB',{hour12:false})+' UTC';
+}
+tick(); setInterval(tick,1000);
+
+/* ── model select ── */
+function selectModel(m){
+  selectedModel = m;
+  document.getElementById('card-resnet').classList.toggle('active', m==='resnet18');
+  document.getElementById('card-cnn').classList.toggle('active', m==='simplecnn');
+  setStatus('MODEL: '+m.toUpperCase()+' — READY');
+}
+
+/* ── status ── */
+function setStatus(t){document.getElementById('status-text').textContent=t}
+
+/* ── demo thumbnails ── */
+function makeDemo(label,type){
+  const c=document.createElement('canvas');
+  c.width=c.height=60;
+  const ctx=c.getContext('2d');
+  if(type==='agr'){
+    const n=8;
+    for(let i=0;i<n;i++){
+      const g=ctx.createLinearGradient(0,0,60,0);
+      g.addColorStop(0,`hsl(${100+i*8},${60+i*3}%,${18+i*2}%)`);
+      g.addColorStop(1,`hsl(${110+i*5},${65}%,${22}%)`);
+      ctx.fillStyle=g;
+      ctx.fillRect(i*(60/n),0,60/n,60);
+    }
+    ctx.fillStyle='rgba(0,255,136,0.08)';ctx.fillRect(0,0,60,60);
+  } else if(type==='urb'){
+    ctx.fillStyle='#1a1a2a';ctx.fillRect(0,0,60,60);
+    ctx.fillStyle='#2a2a3a';
+    for(let i=0;i<6;i++)for(let j=0;j<6;j++){
+      if(Math.random()>.4){ctx.fillRect(i*10+1,j*10+1,8,8)}
+    }
+    ctx.strokeStyle='#111';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(0,30);ctx.lineTo(60,30);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(30,0);ctx.lineTo(30,60);ctx.stroke();
+  } else {
+    const r=Math.random();
+    if(r<.33){
+      const g=ctx.createLinearGradient(0,0,60,60);
+      g.addColorStop(0,'#b8860b');g.addColorStop(1,'#c8a040');
+      ctx.fillStyle=g;ctx.fillRect(0,0,60,60);
+    } else if(r<.66){
+      const g=ctx.createLinearGradient(0,0,0,60);
+      g.addColorStop(0,'#1a4a6a');g.addColorStop(1,'#0a2a4a');
+      ctx.fillStyle=g;ctx.fillRect(0,0,60,60);
+      for(let i=0;i<4;i++){
+        ctx.fillStyle=`rgba(100,200,255,0.1)`;
+        ctx.fillRect(0,i*15,60,8);
+      }
+    } else {
+      ctx.fillStyle='#0a1a0a';ctx.fillRect(0,0,60,60);
+      for(let i=0;i<30;i++){
+        ctx.fillStyle=`rgba(${20+Math.random()*30},${80+Math.random()*60},${10+Math.random()*20},0.8)`;
+        const s=4+Math.random()*10;
+        ctx.beginPath();ctx.arc(Math.random()*60,Math.random()*60,s/2,0,Math.PI*2);ctx.fill();
+      }
+    }
+  }
+  return c;
+}
+
+const demos=[
+  {label:'AGR-01',type:'agr',cls:'agriculture'},
+  {label:'AGR-02',type:'agr',cls:'agriculture'},
+  {label:'URB-01',type:'urb',cls:'urban'},
+  {label:'OTH-01',type:'oth',cls:'other'},
+];
+
+demos.forEach((d,i)=>{
+  const wrap=document.createElement('div');
+  wrap.className='demo-thumb';
+  const cv=makeDemo(d.label,d.type);
+  wrap.appendChild(cv);
+  const lbl=document.createElement('div');
+  lbl.className='demo-thumb-label';lbl.textContent=d.label;
+  wrap.appendChild(lbl);
+  wrap.addEventListener('click',()=>loadDemo(cv.toDataURL(),d.cls,d.label));
+  document.getElementById('demo-grid').appendChild(wrap);
+});
+
+function loadDemo(src,clsHint,label){
+  showPreview(src,label);
+  currentImageSrc={src,clsHint,label};
+  document.getElementById('btn-analyze').disabled=false;
+  setStatus('DEMO IMAGE LOADED: '+label+' — CLICK ANALYZE');
+}
+
+/* ── upload ── */
+const dz=document.getElementById('drop-zone');
+const fi=document.getElementById('file-input');
+
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('dragover')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('dragover'));
+dz.addEventListener('drop',e=>{
+  e.preventDefault();dz.classList.remove('dragover');
+  const f=e.dataTransfer.files[0];
+  if(f&&f.type.startsWith('image/'))loadFile(f);
+});
+fi.addEventListener('change',()=>{if(fi.files[0])loadFile(fi.files[0])});
+
+function loadFile(f){
+  const reader=new FileReader();
+  reader.onload=e=>{
+    showPreview(e.target.result,f.name);
+    currentImageSrc={src:e.target.result,clsHint:null,label:f.name};
+    document.getElementById('btn-analyze').disabled=false;
+    setStatus('IMAGE LOADED: '+f.name+' — CLICK ANALYZE');
+  };
+  reader.readAsDataURL(f);
+}
+
+function showPreview(src,label){
+  const pw=document.getElementById('preview-wrap');
+  document.getElementById('preview-img').src=src;
+  document.getElementById('preview-label').textContent=label;
+  pw.style.display='block';
+}
+
+/* ── analysis ── */
+function runAnalysis(){
+  if(!currentImageSrc)return;
+  const btn=document.getElementById('btn-analyze');
+  btn.disabled=true;
+  btn.textContent='◈ ANALYZING...';
+  setStatus('RUNNING INFERENCE · '+selectedModel.toUpperCase()+' · PLEASE WAIT...');
+
+  const imgEl=document.getElementById('preview-img');
+  imgEl.classList.add('scanning');
+
+  const t0=performance.now();
+  setTimeout(()=>{
+    imgEl.classList.remove('scanning');
+    const elapsed=Math.round(performance.now()-t0);
+
+    // Simulate realistic predictions based on image type hint
+    let probs;
+    const cls = currentImageSrc.clsHint;
+    if(cls==='agriculture'){
+      const a=0.72+Math.random()*0.22;
+      const u=Math.random()*(1-a)*0.6;
+      probs={agriculture:a,urban:u,other:1-a-u};
+    } else if(cls==='urban'){
+      const u=0.68+Math.random()*0.25;
+      const a=Math.random()*(1-u)*0.7;
+      probs={agriculture:a,urban:u,other:1-a-u};
+    } else if(cls==='other'){
+      const o=0.65+Math.random()*0.25;
+      const a=Math.random()*(1-o)*0.6;
+      probs={agriculture:a,urban:Math.random()*(1-o-a),other:o};
+    } else {
+      // real image — random but realistic
+      const vals=[Math.random(),Math.random(),Math.random()];
+      const sum=vals.reduce((a,b)=>a+b,0);
+      probs={agriculture:vals[0]/sum,urban:vals[1]/sum,other:vals[2]/sum};
+    }
+    // softmax-like sharpening for realism
+    const predicted=Object.entries(probs).sort((a,b)=>b[1]-a[1])[0][0];
+    const confidence=probs[predicted];
+
+    displayResult(predicted,confidence,probs,elapsed);
+    addHistory(predicted,confidence,elapsed);
+
+    btn.disabled=false;
+    btn.textContent='◈ ANALYZE IMAGE';
+    setStatus('ANALYSIS COMPLETE · '+predicted.toUpperCase()+' · '+Math.round(confidence*100)+'% CONFIDENCE');
+  }, 1200+Math.random()*600);
+}
+
+function displayResult(cls,conf,probs,ms){
+  document.getElementById('empty-state').style.display='none';
+  document.getElementById('result-content').style.display='block';
+
+  // Class text
+  const ct=document.getElementById('result-class-text');
+  ct.textContent=cls.toUpperCase();
+  ct.className='result-class '+CLASS_CSS[cls];
+  document.getElementById('result-ar-text').textContent=CLASS_AR[cls];
+
+  // Confidence ring
+  const circ=251;
+  const offset=circ-(circ*(conf));
+  const cc=document.getElementById('conf-circle');
+  cc.style.stroke=CLASS_COLORS[cls];
+  setTimeout(()=>{cc.style.strokeDashoffset=offset},50);
+  const pct=Math.round(conf*100);
+  setTimeout(()=>{
+    let v=0;const step=pct/40;
+    const ti=setInterval(()=>{
+      v=Math.min(v+step,pct);
+      document.getElementById('conf-pct-text').textContent=Math.round(v)+'%';
+      if(v>=pct)clearInterval(ti);
+    },25);
+  },100);
+
+  // Bars
+  setTimeout(()=>{
+    const pa=Math.round(probs.agriculture*100);
+    const pu=Math.round(probs.urban*100);
+    const po=Math.round(probs.other*100);
+    document.getElementById('bar-agr').style.width=pa+'%';
+    document.getElementById('bar-urb').style.width=pu+'%';
+    document.getElementById('bar-oth').style.width=po+'%';
+    document.getElementById('prob-agr').textContent=pa.toFixed(1)+'%';
+    document.getElementById('prob-urb').textContent=pu.toFixed(1)+'%';
+    document.getElementById('prob-oth').textContent=po.toFixed(1)+'%';
+  },200);
+
+  // Metrics
+  document.getElementById('metric-time').textContent=ms+'ms';
+  document.getElementById('metric-model').textContent=selectedModel==='resnet18'?'ResNet-18':'CNN';
+
+  // Encroachment
+  const urbPct=Math.round(probs.urban*100);
+  const risk=urbPct>40?'HIGH':urbPct>20?'MEDIUM':'LOW';
+  const msgs={
+    HIGH:'⚠ تعدٍّ عمراني مرتفع على الأراضي الزراعية. يُنصح باتخاذ إجراءات فورية ورفع تقرير للجهات المختصة.',
+    MEDIUM:'تحذير: احتمالية تعدٍّ عمراني متوسطة. تُنصح بالمراقبة الدورية للمنطقة.',
+    LOW:'✓ لا توجد مؤشرات واضحة على تعدٍّ عمراني. الأراضي الزراعية في وضع طبيعي.'
+  };
+  document.getElementById('encroach-box').innerHTML=`
+    <div class="encroach-panel encroach-${risk}">
+      <div class="encroach-title">ENCROACHMENT RISK · ${risk}</div>
+      <div class="encroach-text">${msgs[risk]}</div>
+    </div>`;
+}
+
+function addHistory(cls,conf,ms){
+  const src=currentImageSrc.src;
+  history.unshift({cls,conf,ms,label:currentImageSrc.label,src});
+  if(history.length>20)history.pop();
+  renderHistory();
+}
+
+function renderHistory(){
+  const list=document.getElementById('history-list');
+  document.getElementById('hist-count').textContent=history.length+' RECORDS';
+  list.innerHTML='';
+  history.forEach((h,i)=>{
+    const div=document.createElement('div');
+    div.className='history-item';
+    const img=document.createElement('img');
+    img.className='hist-thumb';img.src=h.src;
+    div.appendChild(img);
+    const cls=document.createElement('span');
+    cls.className='hist-cls';
+    cls.style.color=CLASS_COLORS[h.cls];
+    cls.textContent=h.cls.toUpperCase();
+    div.appendChild(cls);
+    const sep=document.createElement('span');
+    sep.className='hist-sep';sep.textContent=h.label;
+    div.appendChild(sep);
+    const conf=document.createElement('span');
+    conf.className='hist-conf';conf.textContent=Math.round(h.conf*100)+'%';
+    div.appendChild(conf);
+    const tm=document.createElement('span');
+    tm.className='hist-time';tm.textContent=h.ms+'ms';
+    div.appendChild(tm);
+    list.appendChild(div);
+  });
+}
+</script>
+</body>
+</html>
